@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тренажер ЕГЭ: Задания 1-12</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', system-ui, sans-serif; }
+        
+        table.custom-table { border-collapse: collapse; width: 100%; font-size: 0.95rem; margin-bottom: 0.5rem; }
+        table.custom-table th, table.custom-table td { border: 1px solid #cbd5e1; padding: 8px 12px; text-align: center; }
+        table.custom-table th { background-color: #f1f5f9; font-weight: 700; color: #334155; }
+        table.custom-table tr:nth-child(even) { background-color: #f8fafc; }
+        
+        #mynetwork { width: 100%; height: 400px; border: 1px solid #e2e8f0; background-color: #ffffff; border-radius: 0.5rem; }
+        #turtle-canvas { border: 1px solid #94a3b8; background-color: #f8fafc; width: 100%; height: 400px; cursor: crosshair; }
+        
+        .task-container { min-height: 400px; }
+        .task-type-selector label { cursor: pointer; padding: 0.4rem 1rem; border: 1px solid #cbd5e1; border-radius: 9999px; transition: all 0.2s; font-size: 0.85rem; white-space: nowrap; background: white; color: #64748b; }
+        .task-type-selector input:checked + label { background-color: #eff6ff; border-color: #3b82f6; color: #2563eb; font-weight: 600; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.1); }
+        
+        .nav-scroll { display: flex; overflow-x: auto; padding: 4px; gap: 0.5rem; scrollbar-width: thin; }
+        .nav-btn { padding: 0.6rem 1.2rem; border-radius: 0.75rem; font-weight: 600; transition: all 0.2s; font-size: 0.9rem; white-space: nowrap; flex-shrink: 0; border: 1px solid transparent; }
+        .nav-btn.active { background-color: #2563eb; color: white; box-shadow: 0 4px 10px -2px rgba(37, 99, 235, 0.4); }
+        .nav-btn.inactive { background-color: white; color: #475569; border-color: #e2e8f0; }
+        
+        .file-preview { font-family: 'Consolas', monospace; font-size: 0.9rem; white-space: pre-wrap; overflow-y: auto; background: #1e293b; color: #e2e8f0; border-radius: 0.5rem; padding: 1rem; max-height: 250px; line-height: 1.5; }
+        .code-block { font-family: 'Courier New', monospace; background-color: #f1f5f9; padding: 1rem; border-radius: 0.5rem; border: 1px solid #e2e8f0; white-space: pre; overflow-x: auto; font-size: 0.95rem; color: #0f172a; font-weight: 600; }
+        
+        details summary { list-style: none; } 
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen pb-20">
+
+    <div class="max-w-7xl mx-auto p-4 md:p-6">
+        <header class="mb-8 text-center">
+            <h1 class="text-4xl font-extrabold text-blue-900 mb-2">ЕГЭ Информатика</h1>
+            <p class="text-slate-500 font-medium">Генератор тренировочных заданий</p>
+        </header>
+
+        <nav class="nav-scroll mb-8" id="nav-container">
+            <button onclick="switchTab(1)" id="btn-1" class="nav-btn active">№1 Графы</button>
+            <button onclick="switchTab(2)" id="btn-2" class="nav-btn inactive">№2 Логика</button>
+            <button onclick="switchTab(3)" id="btn-3" class="nav-btn inactive">№3 БД</button>
+            <button onclick="switchTab(4)" id="btn-4" class="nav-btn inactive">№4 Кодирование</button>
+            <button onclick="switchTab(5)" id="btn-5" class="nav-btn inactive">№5 Алгоритмы</button>
+            <button onclick="switchTab(6)" id="btn-6" class="nav-btn inactive">№6 Черепаха</button>
+            <button onclick="switchTab(7)" id="btn-7" class="nav-btn inactive">№7 Объем файла</button>
+            <button onclick="switchTab(8)" id="btn-8" class="nav-btn inactive">№8 Комбинаторика</button>
+            <button onclick="switchTab(9)" id="btn-9" class="nav-btn inactive">№9 Таблицы</button>
+            <button onclick="switchTab(10)" id="btn-10" class="nav-btn inactive">№10 Текст</button>
+            <button onclick="switchTab(11)" id="btn-11" class="nav-btn inactive">№11 Пароль</button>
+            <button onclick="switchTab(12)" id="btn-12" class="nav-btn inactive">№12 Редактор</button>
+        </nav>
+
+        <!-- №1 -->
+        <div id="task-1" class="bg-white p-6 rounded-2xl shadow-lg task-container"><div class="flex justify-between items-center mb-6"><h2 class="text-2xl font-bold">№1. Графы</h2><div class="task-type-selector flex gap-2"><div class="relative"><input type="radio" name="t1_type" id="t1_s" value="indirect" class="hidden" checked onchange="genT1()"><label for="t1_s">Кратчайший путь</label></div><div class="relative"><input type="radio" name="t1_type" id="t1_sm" value="sum" class="hidden" onchange="genT1()"><label for="t1_sm">Сумма длин</label></div></div><button onclick="genT1()" class="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg font-bold">Новая</button></div><div class="grid md:grid-cols-2 gap-4"><div id="mynetwork"></div><div id="t1-table" class="overflow-x-auto"></div></div><p id="t1-q" class="mt-4 font-bold text-blue-900"></p><div class="flex gap-2 mt-2"><input type="number" id="t1-ans" class="border p-2 rounded"><button onclick="checkT1()" class="bg-blue-600 text-white px-4 py-2 rounded">ОК</button><span id="t1-res" class="ml-2 font-bold"></span></div><details class="mt-4 bg-slate-50 p-2 rounded"><summary class="cursor-pointer font-semibold">Решение</summary><div id="t1-sol"></div></details></div>
+
+        <!-- №2 -->
+        <div id="task-2" class="bg-white p-6 rounded-2xl shadow-lg task-container hidden">
+            <div class="flex justify-between items-center mb-6"><h2 class="text-2xl font-bold">№2. Логика</h2><button onclick="genT2()" class="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg font-bold">Новая</button></div>
+            <div class="bg-slate-50 p-4 rounded-xl mb-4 text-center border border-slate-200">
+                <p class="text-sm text-slate-500">Логическая функция F задаётся выражением:</p>
+                <div id="t2-expr" class="text-2xl font-mono font-bold text-blue-800 mt-2 tracking-wide"></div>
+            </div>
+            <div id="t2-table-wrap" class="flex justify-center mb-6 overflow-x-auto w-full"></div>
+            <div class="bg-blue-50 p-4 rounded mb-4 border border-blue-100"><p class="font-bold text-blue-900">Вопрос:</p><p id="t2-q"></p></div>
+            <div class="flex gap-2 mt-2"><input type="text" id="t2-ans" class="border-2 border-slate-200 p-2 rounded w-48 uppercase tracking-widest"><button onclick="checkT2()" class="bg-blue-600 text-white px-4 py-2 rounded font-bold hover:bg-blue-700">Проверить</button><span id="t2-res" class="ml-2 font-bold flex items-center"></span></div>
+            <details class="mt-4 bg-slate-50 p-3 rounded border cursor-pointer"><summary class="font-semibold text-slate-700">Показать решение</summary><div id="t2-sol" class="mt-2 overflow-x-auto"></div></details>
+        </div>
+
+        <!-- №3 -->
+        <div id="task-3" class="bg-white p-6 rounded-2xl shadow-lg task-container hidden">
+            <div class="flex justify-between items-center mb-6"><h2 class="text-2xl font-bold">№3. Базы данных</h2><button onclick="genT3()" class="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg font-bold">Новая</button></div>
+            <p class="mb-2 text-slate-600 font-medium">Фрагмент таблицы «Родственники»:</p>
+            <div id="t3-tables-area" class="h-96 overflow-y-auto border border-slate-300 p-0 rounded bg-white shadow-inner mb-6"></div>
+            <div class="bg-blue-50 p-4 rounded mb-4 border border-blue-100"><p class="font-bold text-blue-900">Вопрос:</p><p id="t3-q"></p></div>
+            <div class="flex gap-2 mt-2"><input type="number" id="t3-ans" class="border-2 border-slate-200 p-2 rounded w-32"><button onclick="checkT3()" class="bg-blue-600 text-white px-4 py-2 rounded font-bold hover:bg-blue-700">Проверить</button><span id="t3-res" class="ml-2 font-bold flex items-center"></span></div>
+            <details class="mt-4 bg-slate-50 p-3 rounded border cursor-pointer"><summary class="font-semibold text-slate-700">Показать решение</summary><div id="t3-sol" class="mt-2 text-slate-600"></div></details>
+        </div>
+
+        <!-- №4 -->
+        <div id="task-4" class="bg-white p-6 rounded-2xl shadow-lg task-container hidden">
+            <div class="flex justify-between items-center mb-6"><h2 class="text-2xl font-bold">№4. Кодирование</h2><button onclick="genT4()" class="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg font-bold">Новая</button></div>
+            <p class="mb-2 text-slate-600">Для передачи сообщений используются следующие буквы:</p>
+            <p id="t4-letters" class="font-bold text-xl mb-4 text-slate-800"></p>
+            <div class="mb-6 bg-amber-50 p-4 border border-amber-200 rounded-lg">
+                <p class="font-bold text-amber-900 mb-2">Известные коды (условие Фано):</p>
+                <ul id="t4-known" class="list-disc ml-5 mb-0 font-mono text-lg text-amber-800"></ul>
+            </div>
+            <div class="bg-blue-50 p-4 rounded mb-4 border border-blue-100"><p class="font-bold text-blue-900">Вопрос:</p><p id="t4-q"></p></div>
+            <div class="flex gap-2 mt-2"><input type="text" id="t4-ans" class="border-2 border-slate-200 p-2 rounded w-48"><button onclick="checkT4()" class="bg-blue-600 text-white px-4 py-2 rounded font-bold hover:bg-blue-700">Проверить</button><span id="t4-res" class="ml-2 font-bold flex items-center"></span></div>
+            <details class="mt-4 bg-slate-50 p-3 rounded border cursor-pointer"><summary class="font-semibold text-slate-700">Показать решение</summary><div id="t4-sol" class="mt-2 font-mono text-slate-700"></div></details>
+        </div>
+
+        <!-- №5 -->
+        <div id="task-5" class="bg-white p-6 rounded-2xl shadow-lg task-container hidden">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                <h2 class="text-2xl font-bold">№5. Исполнитель</h2>
+                <div class="flex items-center gap-4">
+                    <div class="task-type-selector flex gap-2">
+                        <div class="relative"><input type="radio" name="t5_type" id="t5_p" value="parity" class="hidden" checked onchange="genT5()"><label for="t5_p">Чётность</label></div>
+                        <div class="relative"><input type="radio" name="t5_type" id="t5_sum" value="sum" class="hidden" onchange="genT5()"><label for="t5_sum">Сумма цифр</label></div>
+                        <div class="relative"><input type="radio" name="t5_type" id="t5_inv" value="inv" class="hidden" onchange="genT5()"><label for="t5_inv">Инверсия</label></div>
+                    </div>
+                    <button onclick="genT5()" class="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg font-bold">Новая</button>
+                </div>
+            </div>
+            <div class="bg-slate-50 p-5 border border-slate-200 rounded-xl mb-6">
+                <p class="font-semibold mb-3 text-slate-800">На вход алгоритма подаётся натуральное число N. Алгоритм строит по нему новое число R:</p>
+                <div class="pl-4 border-l-4 border-blue-400">
+                    <ol id="t5-algo-steps" class="list-decimal ml-5 space-y-2 text-slate-700"></ol>
+                </div>
+            </div>
+            <div class="bg-blue-50 p-4 rounded mb-4 border border-blue-100"><p class="font-bold text-blue-900">Вопрос:</p><p id="t5-q"></p></div>
+            <div class="flex gap-2 mt-2"><input type="number" id="t5-ans" class="border-2 border-slate-200 p-2 rounded w-32"><button onclick="checkT5()" class="bg-blue-600 text-white px-4 py-2 rounded font-bold hover:bg-blue-700">Проверить</button><span id="t5-res" class="ml-2 font-bold flex items-center"></span></div>
+            <details class="mt-4 bg-slate-50 p-3 rounded border cursor-pointer"><summary class="font-semibold text-slate-700">Показать решение</summary><div id="t5-sol" class="mt-2 text-slate-600"></div></details>
+        </div>
+
+        <!-- №6 -->
+        <div id="task-6" class="bg-white p-6 rounded-2xl shadow-lg task-container hidden">
+            <div class="flex justify-between items-center mb-6"><h2 class="text-2xl font-bold">№6. Черепаха</h2><button onclick="genT6()" class="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg font-bold">Новая</button></div>
+            <div class="grid xl:grid-cols-2 gap-6">
+                <div>
+                    <p class="mb-3 text-slate-600">Исполнитель Черепаха действует на плоскости с декартовой системой координат. В начальный момент Черепаха находится в начале координат, её голова направлена вдоль положительного направления оси ординат (вверх), хвост опущен.</p>
+                    <div class="code-block mb-6 shadow-sm" id="t6-algo"></div>
+                    <div class="bg-blue-50 p-4 rounded mb-4 border border-blue-100"><p class="font-bold text-blue-900">Вопрос:</p><p id="t6-q"></p></div>
+                    <div class="flex gap-2 mt-2"><input type="number" id="t6-ans" class="border-2 border-slate-200 p-2 rounded w-32"><button onclick="checkT6()" class="bg-blue-600 text-white px-4 py-2 rounded font-bold hover:bg-blue-700">Проверить</button><span id="t6-res" class="ml-2 font-bold flex items-center"></span></div>
+                </div>
+                <div><canvas id="turtle-canvas" width="500" height="400" class="rounded-xl border border-slate-300 shadow-inner w-full"></canvas></div>
+            </div>
+            <details class="mt-6 bg-slate-50 p-3 rounded border cursor-pointer"><summary class="font-semibold text-slate-700">Показать решение</summary><div id="t6-sol" class="mt-2 text-slate-600"></div></details>
+        </div>
+
+        <!-- №7 -->
+        <div id="task-7" class="bg-white p-6 rounded-2xl shadow-lg task-container hidden">
+            <div class="flex justify-between items-center mb-6 gap-4">
+                <h2 class="text-2xl font-bold">№7. Объем информации</h2>
+                <div class="flex items-center gap-4">
+                    <div class="task-type-selector flex gap-2">
+                        <div class="relative"><input type="radio" name="t7_type" id="t7_img" value="img" class="hidden" checked onchange="genT7()"><label for="t7_img">Изображение</label></div>
+                        <div class="relative"><input type="radio" name="t7_type" id="t7_snd" value="snd" class="hidden" onchange="genT7()"><label for="t7_snd">Звук</label></div>
+                    </div>
+                    <button onclick="genT7()" class="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg font-bold">Новая</button>
+                </div>
+            </div>
+            <div class="bg-slate-50 p-5 border border-slate-200 rounded-xl mb-6"><p id="t7-cond" class="text-lg text-slate-800 leading-relaxed"></p></div>
+            <div class="bg-blue-50 p-4 rounded mb-4 border border-blue-100"><p class="font-bold text-blue-900">Вопрос:</p><p id="t7-q"></p></div>
+            <div class="flex gap-2 mt-2"><input type="number" id="t7-ans" class="border-2 border-slate-200 p-2 rounded w-32"><button onclick="checkT7()" class="bg-blue-600 text-white px-4 py-2 rounded font-bold hover:bg-blue-700">Проверить</button><span id="t7-res" class="ml-2 font-bold flex items-center"></span></div>
+            <details class="mt-4 bg-slate-50 p-3 rounded border cursor-pointer"><summary class="font-semibold text-slate-700">Показать решение</summary><div id="t7-sol" class="mt-2 text-slate-600"></div></details>
+        </div>
+
+        <!-- №8 -->
+        <div id="task-8" class="bg-white p-6 rounded-2xl shadow-lg task-container hidden">
+            <div class="flex justify-between items-center mb-6 gap-4">
+                <h2 class="text-2xl font-bold">№8. Комбинаторика</h2>
+                <div class="flex items-center gap-4">
+                    <div class="task-type-selector flex gap-2">
+                        <div class="relative"><input type="radio" name="t8_type" id="t8_w" value="words" class="hidden" checked onchange="genT8()"><label for="t8_w">Слова</label></div>
+                        <div class="relative"><input type="radio" name="t8_type" id="t8_n" value="nums" class="hidden" onchange="genT8()"><label for="t8_n">Числа</label></div>
+                    </div>
+                    <button onclick="genT8()" class="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg font-bold">Новая</button>
+                </div>
+            </div>
+            <div class="bg-slate-50 p-5 border border-slate-200 rounded-xl mb-6"><p id="t8-cond" class="text-lg text-slate-800 leading-relaxed"></p></div>
+            <div class="bg-blue-50 p-4 rounded mb-4 border border-blue-100"><p class="font-bold text-blue-900">Вопрос:</p><p id="t8-q"></p></div>
+            <div class="flex gap-2 mt-2"><input type="number" id="t8-ans" class="border-2 border-slate-200 p-2 rounded w-32"><button onclick="checkT8()" class="bg-blue-600 text-white px-4 py-2 rounded font-bold hover:bg-blue-700">Проверить</button><span id="t8-res" class="ml-2 font-bold flex items-center"></span></div>
+            <details class="mt-4 bg-slate-50 p-3 rounded border cursor-pointer"><summary class="font-semibold text-slate-700">Показать решение</summary><div id="t8-sol" class="mt-2 text-slate-600"></div></details>
+        </div>
+
+        <!-- №9 -->
+        <div id="task-9" class="bg-white p-6 rounded-2xl shadow-lg task-container hidden">
+            <div class="flex justify-between items-center mb-6"><h2 class="text-2xl font-bold">№9. Табличный процессор</h2><button onclick="genT9()" class="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg font-bold">Новая</button></div>
+            <div class="bg-slate-50 p-4 rounded mb-4 border border-slate-200"><p id="t9-desc" class="text-slate-700 italic"></p></div>
+            <div class="mb-4"><button onclick="downloadCSV()" class="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition shadow"><span>📄 Скачать CSV (500 строк)</span></button></div>
+            <div id="t9-data-preview" class="file-preview mb-6 shadow-inner border border-slate-300"></div>
+            <div class="bg-blue-50 p-4 rounded mb-4 border border-blue-100"><p class="font-bold text-blue-900">Вопрос:</p><p id="t9-q"></p></div>
+            <div class="flex gap-2 mt-2"><input type="number" id="t9-ans" class="border-2 border-slate-200 p-2 rounded w-32"><button onclick="checkT9()" class="bg-blue-600 text-white px-4 py-2 rounded font-bold hover:bg-blue-700">Проверить</button><span id="t9-res" class="ml-2 font-bold flex items-center"></span></div>
+            <details class="mt-4 bg-slate-50 p-3 rounded border cursor-pointer"><summary class="font-semibold text-slate-700">Показать решение</summary><div id="t9-sol" class="mt-2 text-slate-600"></div></details>
+        </div>
+
+        <!-- №10 -->
+        <div id="task-10" class="bg-white p-6 rounded-2xl shadow-lg task-container hidden">
+            <div class="flex justify-between items-center mb-6"><h2 class="text-2xl font-bold">№10. Текстовый процессор</h2><button onclick="genT10()" class="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg font-bold">Новая</button></div>
+            <div class="mb-4"><button onclick="downloadText()" class="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 transition shadow"><span>📝 Скачать TXT</span></button></div>
+            <div id="t10-preview" class="file-preview mb-6 h-64 shadow-inner border border-slate-300"></div>
+            <div class="bg-blue-50 p-4 rounded mb-4 border border-blue-100"><p class="font-bold text-blue-900">Вопрос:</p><p id="t10-q"></p></div>
+            <div class="flex gap-2 mt-2"><input type="number" id="t10-ans" class="border-2 border-slate-200 p-2 rounded w-32"><button onclick="checkT10()" class="bg-blue-600 text-white px-4 py-2 rounded font-bold hover:bg-blue-700">Проверить</button><span id="t10-res" class="ml-2 font-bold flex items-center"></span></div>
+            <details class="mt-4 bg-slate-50 p-3 rounded border cursor-pointer"><summary class="font-semibold text-slate-700">Показать решение</summary><div id="t10-sol" class="mt-2 text-slate-600"></div></details>
+        </div>
+
+        <!-- №11 -->
+        <div id="task-11" class="bg-white p-6 rounded-2xl shadow-lg task-container hidden">
+            <div class="flex justify-between items-center mb-6"><h2 class="text-2xl font-bold">№11. Пароли</h2><button onclick="genT11()" class="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg font-bold">Новая</button></div>
+            <div class="bg-slate-50 p-5 border border-slate-200 rounded-xl mb-6 text-justify leading-relaxed"><p id="t11-cond" class="text-slate-800"></p></div>
+            <div class="bg-blue-50 p-4 rounded mb-4 border border-blue-100"><p class="font-bold text-blue-900">Вопрос:</p><p id="t11-q"></p></div>
+            <div class="flex gap-2 mt-2"><input type="number" id="t11-ans" class="border-2 border-slate-200 p-2 rounded w-32"><button onclick="checkT11()" class="bg-blue-600 text-white px-4 py-2 rounded font-bold hover:bg-blue-700">Проверить</button><span id="t11-res" class="ml-2 font-bold flex items-center"></span></div>
+            <details class="mt-4 bg-slate-50 p-3 rounded border cursor-pointer"><summary class="font-semibold text-slate-700">Показать решение</summary><div id="t11-sol" class="mt-2 text-slate-600"></div></details>
+        </div>
+
+        <!-- №12 -->
+        <div id="task-12" class="bg-white p-6 rounded-2xl shadow-lg task-container hidden">
+            <div class="flex justify-between items-center mb-6"><h2 class="text-2xl font-bold">№12. Редактор</h2><button onclick="genT12()" class="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg font-bold">Новая</button></div>
+            <p id="t12-start-cond" class="mb-4 font-medium text-lg text-slate-700 text-justify"></p>
+            <div class="code-block mb-6 shadow-sm" id="t12-algo"></div>
+            <div class="bg-blue-50 p-4 rounded mb-4 border border-blue-100"><p class="font-bold text-blue-900">Вопрос:</p><p id="t12-q"></p></div>
+            <div class="flex gap-2 mt-2"><input type="text" id="t12-ans" class="border-2 border-slate-200 p-2 rounded w-48"><button onclick="checkT12()" class="bg-blue-600 text-white px-4 py-2 rounded font-bold hover:bg-blue-700">Проверить</button><span id="t12-res" class="ml-2 font-bold flex items-center"></span></div>
+            <details class="mt-4 bg-slate-50 p-3 rounded border cursor-pointer"><summary class="font-semibold text-slate-700">Показать решение</summary><div id="t12-sol" class="mt-2 text-slate-600"></div></details>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(n) {
+            document.querySelectorAll('.task-container').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`task-${n}`).classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(el => { el.classList.remove('active'); el.classList.add('inactive'); });
+            document.getElementById(`btn-${n}`).classList.add('active'); document.getElementById(`btn-${n}`).classList.remove('inactive');
+            if(n===1 && !curT1.ans) genT1(); if(n===2 && !curT2.correct) genT2();
+            if(n===3 && !curT3.ans) genT3(); if(n===4 && !curT4.ans) genT4();
+            if(n===5 && !curT5.ans) genT5(); if(n===6 && !curT6.ans) genT6();
+            if(n===7 && !curT7.ans) genT7(); if(n===8 && !curT8.ans) genT8();
+            if(n===9 && !curT9.ans) genT9(); if(n===10 && !curT10.ans) genT10();
+            if(n===11 && !curT11.ans) genT11(); if(n===12 && !curT12.ans) genT12();
+        }
+        function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+        function shuffle(arr) { return arr.sort(() => Math.random() - 0.5); }
+        function toBin(n) { return n.toString(2); }
+        function fromBin(s) { return parseInt(s, 2); }
+        function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+
+        // ЗАДАНИЯ 1, 2, 3, 4, 5, 6 ПОЛНЫЙ КОД (ВОССТАНОВЛЕННЫЙ)
+
+        // --- №1 Графы ---
+        let curT1={}; function genT1(){
+            document.getElementById('t1-res').innerText=''; 
+            const type = document.querySelector('input[name="t1_type"]:checked').value;
+            let n=randInt(5,7), labels="ABCDEFG".slice(0,n).split(''); 
+            let adj=Array(n).fill().map(()=>Array(n).fill(0)); 
+            for(let i=1;i<n;i++){let p=randInt(0,i-1); adj[i][p]=adj[p][i]=randInt(5,20);} 
+            let edges=randInt(n,n+2); for(let k=0;k<edges;k++){let u=randInt(0,n-1),v=randInt(0,n-1); if(u!==v && !adj[u][v]) adj[u][v]=adj[v][u]=randInt(5,20);}
+            let idxs=shuffle([...Array(n).keys()]); let mT=Array(n); idxs.forEach((old,ne)=>mT[old]=ne);
+            let table=Array(n).fill().map(()=>Array(n).fill(0)); for(let i=0;i<n;i++)for(let j=0;j<n;j++)table[mT[i]][mT[j]]=adj[i][j];
+            let nodes=[]; for(let i=0;i<n;i++)nodes.push({id:i,label:labels[i],color:'#3b82f6',font:{color:'white'}});
+            let visE=[]; for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(adj[i][j])visE.push({from:i,to:j});
+            new vis.Network(document.getElementById('mynetwork'),{nodes:new vis.DataSet(nodes),edges:new vis.DataSet(visE)},{layout:{randomSeed:randInt(1,100)}});
+            let h='<table class="custom-table"><tr><th></th>'+idxs.map(i=>`<th>П${i+1}</th>`).join('')+'</tr>';
+            table.forEach((r,i)=>h+=`<tr><th>П${i+1}</th>`+r.map(v=>`<td>${v?v:''}</td>`).join('')+'</tr>'); document.getElementById('t1-table').innerHTML=h;
+            let dist = Array(n).fill().map(() => Array(n).fill(Infinity));
+            for(let i=0; i<n; i++) { dist[i][i]=0; for(let j=0; j<n; j++) if(adj[i][j]>0) dist[i][j]=adj[i][j]; }
+            for(let k=0; k<n; k++) for(let i=0; i<n; i++) for(let j=0; j<n; j++) if(dist[i][k]+dist[k][j]<dist[i][j]) dist[i][j]=dist[i][k]+dist[k][j];
+            if (type === 'indirect') {
+                let candidates = []; for(let i=0; i<n; i++) for(let j=i+1; j<n; j++) if(adj[i][j] === 0 && dist[i][j] !== Infinity) candidates.push([i,j]);
+                if(candidates.length === 0) { genT1(); return; }
+                let pair = candidates[randInt(0, candidates.length-1)];
+                curT1={ans:dist[pair[0]][pair[1]]};
+                document.getElementById('t1-q').innerText=`Определите длину кратчайшего пути между пунктами ${labels[pair[0]]} и ${labels[pair[1]]} (передвигаться можно только по дорогам).`;
+                document.getElementById('t1-sol').innerText=`Прямой дороги нет. Кратчайший путь по таблице равен ${curT1.ans}.`;
+            } else {
+                let all=[]; for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(adj[i][j])all.push([i,j]);
+                if(all.length<2) return genT1();
+                curT1={ans: adj[all[0][0]][all[0][1]] + adj[all[1][0]][all[1][1]] };
+                document.getElementById('t1-q').innerText=`Сумма длин дорог ${labels[all[0][0]]}-${labels[all[0][1]]} и ${labels[all[1][0]]}-${labels[all[1][1]]}.`;
+                document.getElementById('t1-sol').innerText=`Ответ: ${curT1.ans}.`;
+            }
+        }
+        function checkT1(){if(parseInt(document.getElementById('t1-ans').value)===curT1.ans)document.getElementById('t1-res').innerText='Верно!';else document.getElementById('t1-res').innerText='Ошибка';}
+
+        // --- №2 Логика ---
+        let curT2 = {}; function genT2() {
+            document.getElementById('t2-ans').value=''; document.getElementById('t2-res').innerText='';
+            const vars = ['x','y','z','w']; const pVars = shuffle([...vars]);
+            const ops = ['∧','∨','→','≡']; const jsOps = {'∧':'&&', '∨':'||', '→':'<=', '≡':'==='};
+            const op1 = ops[randInt(0,3)], op2 = ops[randInt(0,3)], op3 = ops[randInt(0,3)];
+            const n = [Math.random()>.5, Math.random()>.5, Math.random()>.5, Math.random()>.5];
+            const exprStr = `((${n[0]?'¬':''}${pVars[0]} ${op1} ${n[1]?'¬':''}${pVars[1]}) ${op2} ${n[2]?'¬':''}${pVars[2]}) ${op3} ${n[3]?'¬':''}${pVars[3]}`;
+            document.getElementById('t2-expr').innerText = exprStr;
+            const evalF = (v) => {
+                const get = (i) => { let val=v[pVars[i]]; return n[i]?!val:val; };
+                let r1 = eval(`get(0) ${jsOps[op1]} get(1)`);
+                let r2 = eval(`r1 ${jsOps[op2]} get(2)`);
+                let res = eval(`r2 ${jsOps[op3]} get(3)`);
+                return res?1:0;
+            };
+            let table = []; for(let i=0; i<16; i++) { let bits = i.toString(2).padStart(4,'0').split('').map(Number); let vObj = {x:bits[0], y:bits[1], z:bits[2], w:bits[3]}; table.push({row:bits, f:evalF(vObj)}); }
+            let rows0 = table.filter(r=>r.f===0), rows1 = table.filter(r=>r.f===1);
+            let targetF = (rows0.length>=3 && Math.random()>.5) ? 0 : 1; if(rows0.length<3) targetF=1; if(rows1.length<3) targetF=0;
+            let showRows = shuffle(targetF===0?rows0:rows1).slice(0,4);
+            let perm = shuffle([0,1,2,3]); let correct = perm.map(i=>vars[i]).join('');
+            let h = '<table class="custom-table w-full"><tr><th>?</th><th>?</th><th>?</th><th>?</th><th>F</th></tr>';
+            showRows.forEach(r => { h += '<tr>'; for(let c=0; c<4; c++) { let val = r.row[perm[c]]; if(Math.random()>0.6) val=''; h += `<td>${val}</td>`; } h += `<td>${targetF}</td></tr>`; }); h += '</table>';
+            document.getElementById('t2-table-wrap').innerHTML = h; document.getElementById('t2-q').innerText = `Заполните пропуски. В ответе укажите переменные подряд (например: xyzw).`; document.getElementById('t2-sol').innerText = `Постройте полную таблицу истинности. Ответ: ${correct.toUpperCase()}.`; curT2 = {correct: correct};
+        }
+        function checkT2(){ if(document.getElementById('t2-ans').value.toLowerCase().trim()===curT2.correct.toLowerCase()) document.getElementById('t2-res').innerText='Верно!'; else document.getElementById('t2-res').innerText='Ошибка'; }
+
+        // --- №3 БД ---
+        let curT3={}; function genT3(){
+            document.getElementById('t3-res').innerText=''; let rows=[]; let p1 = randInt(10,20);
+            for(let i=0; i<3; i++) rows.push({id: randInt(100,200), pid: p1});
+            for(let i=0; i<12; i++) rows.push({id: randInt(300,600), pid: randInt(50,90)});
+            rows = shuffle(rows);
+            let h = `<table class="custom-table w-full text-sm"><tr><th>ID</th><th>ID_Родителя</th></tr>`;
+            rows.forEach(r => h+=`<tr><td>${r.id}</td><td>${r.pid}</td></tr>`); h += `</table>`;
+            document.getElementById('t3-tables-area').innerHTML = h;
+            curT3={ans:3}; document.getElementById('t3-q').innerText = `Сколько детей у ID ${p1}?`; document.getElementById('t3-sol').innerText = "3 строки с ID_Родителя = " + p1;
+        }
+        function checkT3(){if(parseInt(document.getElementById('t3-ans').value)===curT3.ans)document.getElementById('t3-res').innerText='Верно!';}
+
+        // --- №4 Код ---
+        let curT4={}; function genT4(){
+            document.getElementById('t4-res').innerText=''; let letters = "АБВГДЕ".split(''); let known = []; let scenario = randInt(1, 2); let ans = ""; let letterList = "";
+            if (scenario === 1) { letterList = "А, Б, В, Г, Д"; known.push("А: 00"); known.push("Б: 01"); known.push("В: 10"); known.push("Г: 110"); ans = "111"; } else { letterList = "А, Б, В, Г, Д, Е"; known.push("А: 11"); known.push("Б: 10"); known.push("В: 01"); known.push("Г: 001"); known.push("Д: 0001"); ans = "0000"; }
+            document.getElementById('t4-letters').innerText = letterList; document.getElementById('t4-known').innerHTML = known.map(k=>`<li>${k}</li>`).join(''); document.getElementById('t4-q').innerText = "Укажите кратчайшее кодовое слово для оставшейся буквы (условие Фано)."; curT4={ans:ans}; document.getElementById('t4-sol').innerText = `Свободная ветка: ${ans}.`;
+        }
+        function checkT4(){if(document.getElementById('t4-ans').value===curT4.ans)document.getElementById('t4-res').innerText='Верно!';else document.getElementById('t4-res').innerText='Ошибка';}
+
+        // --- №5 Алго ---
+        let curT5 = {}; function genT5() {
+            document.getElementById('t5-ans').value=''; document.getElementById('t5-res').innerText='';
+            let mode = randInt(1, 3); let n = randInt(10, 30); let r; let steps = "";
+            if (mode === 1) { steps = "<li>Строится двоичная запись N.</li><li>Складываются цифры, остаток от деления на 2 дописывается в конец.</li><li>Повторяется еще раз.</li><li>Перевод в десятичную систему счисления.</li>"; let b = toBin(n); let sum = b.split('1').length - 1; b += (sum%2); sum = b.split('1').length - 1; b += (sum%2); r = fromBin(b); } 
+            else if (mode === 2) { steps = "<li>Двоичная запись.</li><li>Если N четное: слева '1', справа '00'.</li><li>Если нечетное: слева '10', справа '1'.</li><li>Перевод в десятичную систему счисления.</li>"; let b = toBin(n); if (n%2===0) b = "1" + b + "00"; else b = "10" + b + "1"; r = fromBin(b); } 
+            else { steps = "<li>Двоичная запись (8 бит).</li><li>Инверсия.</li><li>Перевод в десятичную систему счисления.</li>"; let b = n.toString(2).padStart(8, '0'); let inv = b.split('').map(c=>c==='1'?'0':'1').join(''); r = parseInt(inv, 2); }
+            document.getElementById('t5-algo-steps').innerHTML = steps; document.getElementById('t5-q').innerText = `Результат для N = ${n}?`; curT5 = {ans: r}; document.getElementById('t5-sol').innerText = `Ответ: ${r}`;
+        }
+        function checkT5(){if(parseInt(document.getElementById('t5-ans').value)===curT5.ans)document.getElementById('t5-res').innerText='Верно!';else document.getElementById('t5-res').innerText='Ошибка';}
+
+        // --- №6 Черепаха ---
+        let curT6 = {}; function genT6() {
+            document.getElementById('t6-ans').value=''; document.getElementById('t6-res').innerText='';
+            let shape = randInt(1, 3); let algo = "", ans = 0, sol = "";
+            let ctx = document.getElementById('turtle-canvas').getContext('2d');
+            let w=500, h=400, sc=20, ox=100, oy=300;
+            ctx.clearRect(0,0,w,h); ctx.strokeStyle='#e2e8f0'; ctx.lineWidth=1;
+            for(let x=0;x<w;x+=sc){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+            for(let y=0;y<h;y+=sc){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+            ctx.strokeStyle='blue'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(ox, oy);
+
+            if (shape === 1) { let a = randInt(5, 10), b = randInt(5, 10); algo = `ПОВТОРИ 2 [ ВПЕРЕД ${a} НАПРАВО 90 ВПЕРЕД ${b} НАПРАВО 90 ]`; ans = (a-1)*(b-1); sol = `(A-1)*(B-1) = ${ans}`; ctx.lineTo(ox, oy-a*sc); ctx.lineTo(ox+b*sc, oy-a*sc); ctx.lineTo(ox+b*sc, oy); ctx.closePath(); } 
+            else if (shape === 2) { let a = randInt(6, 12); algo = `ВПЕРЕД ${a} НАПРАВО 90 ВПЕРЕД ${a} НАПРАВО 135`; ans = ((a-1)*(a-2))/2; sol = `(A-1)(A-2)/2 = ${ans}`; ctx.lineTo(ox, oy-a*sc); ctx.lineTo(ox+a*sc, oy); ctx.closePath(); } 
+            else { let hT = randInt(6, 10), top = randInt(4, 6), bot = top + randInt(2, 4); let slant = Math.round(Math.sqrt(hT*hT + Math.pow(bot-top, 2))*10)/10; let ang = Math.round(Math.atan2(hT, bot-top) * 180 / Math.PI); let turn = 90 + (90-ang); algo = `ВПЕРЕД ${hT} НАПРАВО 90 ВПЕРЕД ${top} НАПРАВО ${turn} ВПЕРЕД ${slant} НАПРАВО ${180-turn} ВПЕРЕД ${bot}`; let area = (top+bot)*hT/2; let b_pts = hT + top + bot + gcd(bot-top, hT); ans = area - b_pts/2 + 1; sol = `Площадь: ${area}. Граница: ${b_pts}. Внутри: ${ans}`; ctx.lineTo(ox, oy-hT*sc); ctx.lineTo(ox+top*sc, oy-hT*sc); ctx.lineTo(ox+bot*sc, oy); ctx.closePath(); }
+            ctx.stroke(); document.getElementById('t6-algo').innerText = algo; document.getElementById('t6-q').innerText = "Сколько точек с целочисленными координатами внутри фигуры?"; curT6={ans:ans}; document.getElementById('t6-sol').innerText = sol;
+        }
+        function checkT6(){if(parseInt(document.getElementById('t6-ans').value)===curT6.ans)document.getElementById('t6-res').innerText='Верно!';else document.getElementById('t6-res').innerText='Ошибка';}
+
+        // --- №7 Объем ---
+        let curT7 = {}; function genT7() {
+            document.getElementById('t7-ans').value=''; document.getElementById('t7-res').innerText='';
+            const type = document.querySelector('input[name="t7_type"]:checked').value;
+            let ans, txt;
+            if (type === 'img') {
+                let w = randInt(600, 1200), h = randInt(400, 800), col = Math.pow(2, randInt(4, 16));
+                let depth = Math.log2(col); ans = Math.ceil((w*h*depth)/8/1024);
+                txt = `Автоматическая камера производит растровую съемку изображения размером ${w}x${h} пикселей. Для хранения цвета каждого пикселя используется палитра из ${col} цветов. Сжатие данных не используется.`;
+                document.getElementById('t7-q').innerText = "Какой минимальный объем памяти (в Кбайт) нужно выделить для хранения этого изображения? В ответе запишите только целое число.";
+                document.getElementById('t7-sol').innerText = `${w}*${h}*${depth} / 8 / 1024 = ${ans}`;
+            } else {
+                let freqs = [16000, 22050, 32000, 44100, 48000, 96000];
+                let depths = [8, 16, 24, 32];
+                let channels = [1, 2, 4]; // Mono, Stereo, Quad
+                let chNames = {1:'моно', 2:'стерео', 4:'квадро'};
+                
+                let hz = freqs[randInt(0, freqs.length-1)];
+                let d = depths[randInt(0, depths.length-1)];
+                let ch = channels[randInt(0, channels.length-1)];
+                let m = randInt(2, 5);
+                
+                // Вариативность формулировок
+                let phrases = [
+                    `Производится ${chNames[ch]} звукозапись с частотой дискретизации ${hz} Гц и ${d}-битным разрешением.`,
+                    `Музыкальный фрагмент записан в формате ${chNames[ch]} (частота ${hz/1000} кГц, разрядность ${d} бит).`,
+                    `Оцифровка звука: ${ch} канала, ${hz} измерений в секунду, глубина кодирования ${d} бит.`
+                ];
+                let phrase = phrases[randInt(0, phrases.length-1)];
+                
+                ans = Math.ceil((hz*d*ch*m*60)/8/1024/1024);
+                txt = `${phrase} Запись длится ${m} минут. Сжатие данных не производится.`;
+                document.getElementById('t7-q').innerText = "Какой минимальный объем памяти (в Мбайт) нужно выделить? В ответе запишите только целое число.";
+                document.getElementById('t7-sol').innerText = `${hz}*${d}*${ch}*${m*60} / 8 / 1024 / 1024 = ${ans}`;
+            }
+            document.getElementById('t7-cond').innerText = txt; curT7 = {ans: ans};
+        }
+        function checkT7(){if(parseInt(document.getElementById('t7-ans').value)===curT7.ans)document.getElementById('t7-res').innerText='Верно!';}
+
+        // --- №8 Комбинаторика ---
+        let curT8 = {}; function genT8() {
+            document.getElementById('t8-ans').value=''; document.getElementById('t8-res').innerText='';
+            const type = document.querySelector('input[name="t8_type"]:checked').value;
+            const sets = [["С,Е,В,Е,Р", 5], ["М,Е,Т,Р,О", 5], ["К,Н,И,Г,А", 5], ["Ш,К,О,Л,А", 5], ["П,О,Е,З,Д", 5], ["Э,К,Р,А,Н", 5], ["Л,Е,Т,О", 4], ["З,И,М,А", 4], ["Ф,О,Т,О,Н", 5], ["В,Е,Т,Е,Р", 5]];
+            let s = sets[randInt(0, sets.length-1)]; let letters = s[0], nLetters = s[1];
+            
+            if(type==='words'){
+                let l=randInt(4,6); curT8={ans:Math.pow(nLetters,l)};
+                document.getElementById('t8-cond').innerText = `Шпион передает шифровку. Он использует только буквы ${letters}. Длина кодового слова ровно ${l} символов.`;
+                document.getElementById('t8-q').innerText = "Сколько различных кодовых слов можно составить?";
+                document.getElementById('t8-sol').innerText = `${nLetters}^${l} = ${curT8.ans}`;
+            } else {
+                // Генерация чисел
+                let base = randInt(5, 9);
+                let len = randInt(4, 6);
+                let scenario = randInt(1, 3);
+                let ans = 0;
+                let desc = "";
+                
+                if(scenario === 1) {
+                    desc = `${len}-значные числа в системе счисления с основанием ${base}. Числа не начинаются с нуля.`;
+                    ans = (base-1) * Math.pow(base, len-1);
+                } else if (scenario === 2) {
+                    desc = `${len}-значные числа в системе счисления с основанием ${base}. Числа начинаются с цифры 1 и не содержат цифры 0.`;
+                    // First digit fixed (1). Remaining positions (len-1) have (base-1) options (no zero).
+                    ans = 1 * Math.pow(base-1, len-1);
+                } else {
+                    let endDigit = randInt(2, base-1);
+                    desc = `${len}-значные числа в системе счисления с основанием ${base}. Числа оканчиваются на цифру ${endDigit} и не начинаются с нечетных цифр.`;
+                    // First digit: even, non-zero. Even digits in base B: 0, 2, 4... non-zero even.
+                    let evenNonZero = Math.floor((base-1)/2); // approx logic for simplicity in demo
+                    // Let's simplify: "start with even digit (not 0)".
+                    let startOpts = 0;
+                    for(let d=1; d<base; d++) if(d%2===0) startOpts++;
+                    ans = startOpts * Math.pow(base, len-2) * 1;
+                }
+                curT8={ans: ans}; 
+                document.getElementById('t8-cond').innerText = desc;
+                document.getElementById('t8-q').innerText = "Сколько существует таких чисел?";
+                document.getElementById('t8-sol').innerText = `Ответ: ${ans}`;
+            }
+        }
+        function checkT8(){if(parseInt(document.getElementById('t8-ans').value)===curT8.ans)document.getElementById('t8-res').innerText='Верно!';}
+
+        // --- №9 Таблицы ---
+        let curT9 = {}; let t9Data = "";
+        function genT9() {
+            document.getElementById('t9-ans').value=''; document.getElementById('t9-res').innerText='';
+            let rows=[], count=0; let scen = randInt(1, 6); let desc="", q="", sol="";
+            if (scen === 1) { desc = "На метеостанции было выполнено 500 замеров на 6 датчиков. Дан файл измерений, где в строке 6 чисел."; q = "Сколько строк, где сумма измерений > 300?"; sol = "СУММ(A:F) > 300"; }
+            else if (scen === 2) { desc = "Выложили результаты экзаменов 500 учеников по 6 предметам."; q = "Сколько учеников (строк), где максимальный балл меньше суммы остальных?"; sol = "МАКС < (СУММ - МАКС)"; }
+            else if (scen === 3) { desc = "Лаборатория выгрузила логи работ. Данные эксперимента: 6 измерений в каждой серии (строке)."; q = "Сколько серий, где четных измерений больше, чем нечетных?"; sol = "СЧЁТЕСЛИ(ЧЁТ) > СЧЁТЕСЛИ(НЕЧЁТ)"; }
+            else if (scen === 4) { desc = "Был записан лог работы сервера."; q = "Сколько записей содержат хотя бы одно повторяющееся число?"; sol = "Если есть дубликаты."; }
+            else if (scen === 5) { desc = "Менеджер головного офиса получил статистику продаж из 6 филиалов. "; q = "Сколько строк, где произведение максимального и минимального больше суммы остальных?"; sol = "МАКС*МИН > (СУММ - МАКС - МИН)"; }
+            else { desc = "В файлах записаны результаты замеров для шести блоков."; q = "Сколько строк, где все числа различны?"; sol = "Нет дубликатов"; }
+            document.getElementById('t9-desc').innerText = desc;
+            for(let i=0; i<500; i++) {
+                let r = Array.from({length:6}, ()=>randInt(1,100)); rows.push(r.join(";")); let matches = false; let sm = r.reduce((a,b)=>a+b,0); let mx = Math.max(...r); let mn = Math.min(...r);
+                if(scen === 1) { if(sm > 300) matches=true; } else if(scen === 2) { if(mx < sm-mx) matches=true; } else if(scen === 3) { let ev=r.filter(x=>x%2===0).length; if(ev > 6-ev) matches=true; } else if(scen === 4) { let s=new Set(r); if(s.size !== 6) matches=true; } else if(scen === 5) { if(mx*mn > (sm - mx - mn)) matches=true; } else if(scen === 6) { let s=new Set(r); if(s.size === 6) matches=true; }
+                if(matches) count++;
+            }
+            t9Data = rows.join("\n"); document.getElementById('t9-data-preview').innerText = rows.slice(0,5).join('\n') + "\n..."; document.getElementById('t9-q').innerText = q; document.getElementById('t9-sol').innerText = `${sol}. Ответ: ${count}`; curT9={ans:count};
+        }
+        function downloadCSV() { const blob = new Blob([t9Data], { type: 'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'data.csv'; a.click(); }
+        function checkT9(){if(parseInt(document.getElementById('t9-ans').value)===curT9.ans)document.getElementById('t9-res').innerText='Верно!';}
+
+        // --- №10 Текст ---
+        let curT10={}; let t10Data="";
+        function genT10(){
+            document.getElementById('t10-ans').value=''; document.getElementById('t10-res').innerText='';
+            const pool = [
+                "Береги честь смолоду. — Был бы гвардии он завтра ж капитан. (Пушкин)",
+                "Я жил недорослем, гоняя голубей и играя в чехарду с дворовыми мальчишками. (Пушкин)",
+                "Мысль о службе сливалась во мне с мыслями о свободе, об удовольствиях жизни. (Пушкин)",
+                "Матушка была еще мною брюхата, как уже я был записан в Семеновский полк сержантом. (Пушкин)",
+                "— Eh bien, mon prince. Gênes et Lucques ne sont plus que des apanages. (Толстой)",
+                "Анна Павловна кашляла несколько дней, у нее был грипп. (Толстой)",
+                "Пьер был неуклюж. Толстый, выше обыкновенного роста, широкий. (Толстой)",
+                "Князь Василий говорил всегда лениво, как актер говорит роль старой пиесы. (Толстой)",
+                "Все мысли, которые имеют огромные последствия, всегда просты. (Толстой)",
+                "Швабрин был очень не глуп. Разговор его был остер и занимателен. (Пушкин)",
+                "Я приближался к месту моего назначения. Вокруг меня простирались печальные пустыни. (Пушкин)",
+                "Вдруг увидел я деревушку... Это и была Белогорская крепость. (Пушкин)",
+                "Анна Павловна с своею привычною сноровкой устроила кружки. (Толстой)",
+                "Вечера Анны Павловны были пущены. Веретено жужжало равномерно. (Толстой)",
+                "Вскоре после маленькой княгини вошел массивный, толстый молодой человек. (Толстой)",
+                "Он говорил на том изысканном французском языке, на котором не только говорили, но и думали. (Толстой)",
+                "Лицо его было такое, какое бывает у многих, когда они хотят казаться умными. (Толстой)",
+                "Он был в мундире, шитом золотом, в чулках и башмаках. (Толстой)",
+                "Я невольно засмеялся. Савельич вздохнул и пошел за хозяином. (Пушкин)",
+                "Лошади бежали дружно. Ветер между тем час от часу становился сильнее. (Пушкин)",
+                "Слуги, посыпавшиеся со всех сторон, подхватили господ под руки. (Пушкин)",
+                "Вошел урядник, молодой и статный казак. (Пушкин)",
+                "Я вошел в чистенькую комнатку, убранную по-старинному. (Пушкин)",
+                "На другой день поутру я только что стал одеваться, как дверь отворилась. (Пушкин)",
+                "Пьер, приехав вперед, как домашний человек, прошел в кабинет князя. (Толстой)",
+                "Князь Андрей сидел в другой комнате, за ящиком, на котором он что-то писал. (Толстой)",
+                "В гостиной, куда вошел князь Андрей, было полно народу. (Толстой)",
+                "Пьер не успел выбрать себе собеседницу, как его уже вызвали. (Толстой)",
+                "Марья Ивановна перестала со мною говорить и всячески меня избегала. (Пушкин)",
+                "Я глядел во все стороны, ожидая увидеть грозные бастионы. (Пушкин)"
+            ];
+            
+            let targets = ["честь", "я", "голубей", "свободе", "полк", "грипп", "роста", "князь", "мысли", "Швабрин", "крепость", "гость", "Вечера", "очках", "языке", "Лицо", "звезды", "хозяином", "Ветер", "слуги", "урядник", "комнатку", "дверь"];
+            let tIndex = randInt(0, targets.length-1);
+            let targetWord = targets[tIndex];
+            
+            // Unique Paragraphs
+            let shuffled = shuffle([...pool]);
+            let textArr = shuffled.slice(0, 20); // 20 unique paragraphs
+            
+            // Ensure target exists
+            if (!textArr.some(p => p.toLowerCase().includes(targetWord.toLowerCase()))) {
+               textArr[0] += " " + targetWord; // Force inject if missing
+            }
+            
+            let fullText = textArr.join("\n\n");
+            let regex = new RegExp(targetWord, 'gi');
+            let count = (fullText.match(regex) || []).length;
+            
+            t10Data = fullText;
+            document.getElementById('t10-preview').innerText = fullText.substring(0,400) + "...";
+            document.getElementById('t10-q').innerText = `Сколько раз встречается слово "${targetWord}" в тексте?`;
+            document.getElementById('t10-sol').innerText = count;
+            curT10={ans:count};
+        }
+        function downloadText() { const blob = new Blob([t10Data], {type:'text/plain'}); const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='text.txt'; a.click(); }
+        function checkT10(){if(parseInt(document.getElementById('t10-ans').value)===curT10.ans)document.getElementById('t10-res').innerText='Верно!';}
+
+        // --- №11 Пароль---
+        let curT11={}; 
+        function genT11(){
+            document.getElementById('t11-ans').value=''; document.getElementById('t11-res').innerText='';
+            let alpha = randInt(12, 50), len = randInt(8, 20), users = randInt(20, 100), extraBytes = randInt(10, 30);
+            let i = Math.ceil(Math.log2(alpha));
+            let passBits = len * i;
+            let passBytes = Math.ceil(passBits/8);
+            let totalBytes = (passBytes + extraBytes) * users;
+            
+            document.getElementById('t11-cond').innerHTML = `
+                В базе данных хранятся сведения о <b>${users}</b> пользователях. Пароль: <b>${len}</b> символов, алфавит <b>${alpha}</b> символов. Посимвольное кодирование, мин. целое кол-во бит на символ, пароль - мин. целое кол-во байт.<br>
+                Доп. сведения: <b>${extraBytes}</b> байт на пользователя.
+            `;
+            
+            let uType = randInt(0,1);
+            if(uType===0) {
+                document.getElementById('t11-q').innerText = `Сколько занимает объем базы данных в байтах?`;
+                curT11={ans:totalBytes};
+            } else {
+                document.getElementById('t11-q').innerText = `Сколько занимает объем базы данных в Кбайтах? (В ответе целая часть).`;
+                curT11={ans:Math.floor(totalBytes/1024)};
+            }
+            document.getElementById('t11-sol').innerText = `PassBytes=${passBytes}. User=${passBytes+extraBytes}. Total=${totalBytes}.`;
+        }
+        function checkT11(){if(parseInt(document.getElementById('t11-ans').value)===curT11.ans)document.getElementById('t11-res').innerText='Верно!';}
+
+        // --- №12 Редактор ---
+        let curT12={};
+        function genT12(){
+            document.getElementById('t12-ans').value=''; document.getElementById('t12-res').innerText='';
+            let n = randInt(50, 80);
+            let type = randInt(1, 3);
+            let code = "", sum = 0, startDesc = "", solDesc = "";
+            
+            if (type === 1) {
+                // >1 -> 22>, ...
+                startDesc = `На вход приведённой ниже программе поступает строка, начинающаяся с символа «>», а затем содержащая ${n} цифр «1», ${n} цифр «2» и ${n} цифр «3», расположенных в произвольном порядке.`;
+                code = `НАЧАЛО\n  ПОКА нашлось (>1) ИЛИ нашлось (>2) ИЛИ нашлось (>3)\n    ЕСЛИ нашлось (>1)\n      ТО заменить (>1, 22>)\n    КОНЕЦ ЕСЛИ\n    ЕСЛИ нашлось (>2)\n      ТО заменить (>2, 2>)\n    КОНЕЦ ЕСЛИ\n    ЕСЛИ нашлось (>3)\n      ТО заменить (>3, 1>)\n    КОНЕЦ ЕСЛИ\n  КОНЕЦ ПОКА\nКОНЕЦ`;
+                sum = n*4 + n*2 + n*1;
+                solDesc = `Символ '>' идет слева направо. 1 превращается в 22 (сумма 4), 2 в 2 (сумма 2), 3 в 1 (сумма 1). Итого: ${n}*4 + ${n}*2 + ${n}*1 = ${sum}.`;
+            } else if (type === 2) {
+                // 111 -> 2, 222 -> 3
+                startDesc = `На вход программе поступает строка, состоящая из ${n} цифр «1».`;
+                code = `НАЧАЛО\n  ПОКА нашлось (111) ИЛИ нашлось (222)\n    ЕСЛИ нашлось (111)\n      ТО заменить (111, 2)\n    ИНАЧЕ\n      заменить (222, 3)\n    КОНЕЦ ЕСЛИ\n  КОНЕЦ ПОКА\nКОНЕЦ`;
+                // Simulation logic
+                let s = "1".repeat(n);
+                while(s.indexOf('111')!==-1 || s.indexOf('222')!==-1){
+                    if(s.indexOf('111')!==-1) s=s.replace('111','2');
+                    else s=s.replace('222','3');
+                }
+                for(let c of s) sum += parseInt(c);
+                solDesc = `Пошаговое выполнение (замена троек единиц на двойки, затем троек двоек на тройки) дает строку: ${s}. Сумма: ${sum}.`;
+            } else {
+                // 55 -> 3, 333 -> 5
+                let count5 = randInt(40, 60);
+                startDesc = `На вход программе поступает строка, состоящая из ${count5} цифр «5».`;
+                code = `НАЧАЛО\n  ПОКА нашлось (55) ИЛИ нашлось (333)\n    ЕСЛИ нашлось (55)\n      ТО заменить (55, 3)\n    ИНАЧЕ\n      заменить (333, 5)\n    КОНЕЦ ЕСЛИ\n  КОНЕЦ ПОКА\nКОНЕЦ`;
+                let s = "5".repeat(count5);
+                while(s.indexOf('55')!==-1 || s.indexOf('333')!==-1){
+                    if(s.indexOf('55')!==-1) s=s.replace('55','3');
+                    else s=s.replace('333','5');
+                }
+                for(let c of s) sum += parseInt(c);
+                solDesc = `Алгоритм сворачивает пары пятерок в тройки и тройки троек в пятерки. Итог: ${s}. Сумма: ${sum}.`;
+            }
+            
+            document.getElementById('t12-start-cond').innerText = startDesc;
+            document.getElementById('t12-algo').innerText = code;
+            document.getElementById('t12-q').innerText = "Какова сумма цифр после выполнения алгоритма?";
+            curT12={ans:String(sum)};
+            document.getElementById('t12-sol').innerText = solDesc;
+        }
+        function checkT12(){if(document.getElementById('t12-ans').value.trim()===curT12.ans)document.getElementById('t12-res').innerText='Верно!';}
+
+        window.onload = function() { genT1(); };
+    </script>
+</body>
+</html>
